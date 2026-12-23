@@ -1,0 +1,13 @@
+*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/run.R
+!/R_packages.txt
+!/R/
+!/R/*.r
+!/python/
+!/python/*.py
+!/tests/
+!/tests/*.R
+!/tests/*.py
