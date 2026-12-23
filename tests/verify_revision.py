@@ -51,3 +51,6 @@ t=table(9)
 assert len(t)==63 and t.cells.sum()==48046 and t[t.type=='Fibroblasts'].cells.sum()==8985
 assert len(table(10))==32
 print("Revision checks passed")
+geo=pd.read_excel(sup/'Supplementary Table S10.xlsx',sheet_name='GEO',header=1)
+assert list(np.select([geo.Wilcoxon_BH4<.001,geo.Wilcoxon_BH4<.01,geo.Wilcoxon_BH4<.05],[3,2,1],0))==[3,1,3,3,2,1,2,2]
+print("Figure 2 expression significance checks passed")

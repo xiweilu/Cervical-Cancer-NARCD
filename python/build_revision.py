@@ -109,7 +109,7 @@ book(10,[('Cox','S10. Training set univariate Cox models. PH gives the proportio
 ('Scores','Training subset of archived raw xCell enrichment scores. Group medians and rank-sum tests with BH adjustment.',xt),
 ('Pairs','Spearman correlations within selected cell types. BH adjustment across six pairs.',read('cell_pairs')),
 ('Genes','Spearman correlations with expression. BH adjustment across 16 pairs.',read('cell_gene')),
-('GEO','Four selected genes. Reference groups are normal cervix in GSE9750 and complete responders in GSE56363. limma_BH adjusts across each array. Wilcoxon P values are nominal.',pd.concat([read('GSE9750'),read('GSE56363')]))])
+('GEO','Four selected genes. Reference groups are normal cervix in GSE9750 and complete responders in GSE56363. limma_BH adjusts across each array. Wilcoxon_BH4 adjusts the four selected gene comparisons within each cohort.',pd.concat([read('GSE9750'),read('GSE56363')]))])
 scores=pd.read_csv(root/'07_xcell/00.XCELL_score.csv',index_col=0).T.loc[tr.index,xt.feature]
 f,axs=plt.subplots(1,2,figsize=(15,7.8))
 f.subplots_adjust(left=.16,right=.985,wspace=.48,bottom=.13,top=.89)

@@ -54,8 +54,9 @@ check_geo <- function(id,positive,counts){
  genes <- c("SIAH2","CDO1","CIRBP","UBA52")
  tab <- do.call(rbind,lapply(genes,function(k){
    a <- as.numeric(x[k,high]); b <- as.numeric(x[k,!high])
-   data.frame(cohort=id,gene=k,contrast_group=positive,median=median(a),reference_median=median(b),logFC=z[k,"logFC"],limma_P=z[k,"P.Value"],limma_BH=z[k,"adj.P.Val"],Wilcoxon_P=wilcox.test(a,b)$p.value)
+   data.frame(cohort=id,gene=k,contrast_group=positive,median=median(a),reference_median=median(b),logFC=z[k,"logFC"],limma_P=z[k,"P.Value"],limma_BH=z[k,"adj.P.Val"],Wilcoxon_P=wilcox.test(a,b,exact=TRUE)$p.value)
  }))
+ tab$Wilcoxon_BH4 <- p.adjust(tab$Wilcoxon_P,"BH")
  print(tab)
  write.csv(tab,file.path(out,paste0(id,".csv")),row.names=FALSE)
  rownames(hit)
