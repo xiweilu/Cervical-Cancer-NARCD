@@ -11,3 +11,5 @@
 !/tests/
 !/tests/*.R
 !/tests/*.py
+
+!/revision.R

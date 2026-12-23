@@ -1,87 +1,37 @@
-# Non-apoptotic cell death and fibroblasts in cervical cancer
+# Cervical cancer NARCD reanalysis
 
-Analysis code for *A Non-Apoptotic Cell Death Signature and Fibroblast Context in Cervical Cancer*.
+This repository contains code only. No individual records, expression matrices, proprietary resources or manuscript files are distributed. The analysis is retrospective. The fixed training threshold was applied in a revision after the original test-specific optimization had been examined.
 
-## Scope and validation
+## Reproduce the revised outputs
 
-This repository contains 18 study-specific R modules and two Python scripts adapted from the analysis and revision history. It excludes patient-level data, licensed resources, manuscript files and unrelated exploratory analyses (ESTIMATE, chromosome mapping, GraphBAN and molecular dynamics). Use a new working directory for each run. Several modules create, rename or overwrite files and load cached objects. Never run them against the sole copy of a data archive.
+Use a separate copy of the prepared study results as WORK, an empty directory OUT, and the original panel directory PANELS (containing Figure 4/Figure 4G.pdf, Figure 5/Figure 5E.pdf and 5F with the same prefix, and Figure 8/Figure 8A.pdf through Figure 8D.pdf). MAIN and SUPP are output directories. Start with copies of the retained PDFs and tables, including S1, S8 and S2D. Replace the uppercase paths below. Run each step from this repository in a fresh process. Use a short ASCII path if a package cannot handle Unicode.
 
-The score checks were run against the original exported expression, survival and score tables. The R survival package and the independent Python log-rank calculation agreed. The full workflow from raw data has not been rerun. In particular, the secondary analyses below require further verification.
-
-| Cohort | High risk | Low risk | Deaths (high / low) | Log-rank P |
-|---|---:|---:|---:|---:|
-| Training | 52 | 118 | 21 / 21 | 0.00068190 |
-| Internal test | 48 | 65 | 14 / 12 | 0.01208093 |
-
-The split uses caret with seed 1446. The LASSO model uses ten folds and lambda.min. Only the training set determines the cutoff (surv_cutpoint, minprop 0.3). Scores at or below −7.39560973925627 are low risk. The Python scripts compare the reported coefficients with the R export, recompute scores to check precision and ignore any previously stored group labels. They use the full published cutoff for both cohorts. The one-degree-of-freedom chi-square tail is evaluated with erfc. S2C displays the computed P value. Time-dependent ROC curves use continuous scores.
-
-## Setup
-
-The manuscript reports R 4.3.3. See R_packages.txt for package names used by individual modules. This inventory is not a version lock. Install packages for the modules you intend to run using their upstream repositories. Key versions include caret 6.0-94, glmnet 4.1-8, survival 3.7-0, timeROC 0.4, limma 3.56.2, DESeq2 1.38.0, Seurat 5.1.1, CellChat 1.6.1, monocle 2.28.0, oncoPredict 1.2 and xCell 1.1.0. The virtual knockout script also calls scTenifoldNet.lite::scTenifoldKnk with fast mode. Confirm the exact implementation and version before attempting a full replication. Some modules use multicore processing, internet access and large in-memory matrices.
-
-Use Python 3.12 and an isolated environment. From the repository root run:
-
-```sh
+```text
 python -m pip install -r requirements.txt
-python tests/test_risk.py
-Rscript --vanilla tests/check_analysis.R
-```
-
-These commands check the classification boundary and R syntax without research data.
-
-## Work directory and external inputs
-
-Create a writable directory outside the repository. In the examples replace WORK with its absolute path. Use a short ASCII path for R on Windows. Supply the following files in the indicated subdirectories. Obtain data directly from the providers under their terms.
-
-| Directory under WORK | Inputs |
-|---|---|
-| 00_rawdata/TCGA-CESC | TCGA-CESC.survival.tsv.gz and TCGA-CESC.clinical.tsv.gz in the fields used by r.00. For exact reproduction supply CESC.gdc_2025.5.rda containing the GDC STAR count and FPKM SummarizedExperiment named expquery. Without it, r.00 queries the current [GDC](https://portal.gdc.cancer.gov/projects/TCGA-CESC) release. Release changes can alter samples and fitted coefficients. |
-| 00_rawdata/Gene | Non-Apoptotic Regulatory Cell Death.xls with one leading row, then Type and ID columns. The published 606-gene set is in Supplementary Table S1. For analysis starting at r.02 supply NARCDs.xlsx with a Gene column. |
-| 00_rawdata/GSE9750 and 00_rawdata/GSE56363 | r.00 uses GEOquery for [GSE9750](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE9750) and [GSE56363](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE56363) and their platforms. |
-| 05_GeneNetwork | miRDB.xlsx, miRWalk_miRNA_Targets.csv and 01_miRNA_lncRNA_spongeScan.csv from the respective web tools. Network layout is external. |
-| 06_GSEAgene and 06_GSEArisk | Place c2.cp.kegg_legacy.v2026.1.Hs.symbols.gmt from MSigDB in both directories. |
-| 10_drugSensitivity | GDSC2 training matrices and COSMIC tissue annotations in the DataFiles/DataFiles tree referenced in r.10. Use the original oncoPredict training assets. |
-| 12_SC/00_rawdata | E-MTAB-12305.zip from [BioStudies](https://www.ebi.ac.uk/biostudies/arrayexpress/studies/E-MTAB-12305), with barcodes, features and matrix files for T1–T4 and N1–N3 at archive root. |
-| 12_SC/03_annotation | markers.xlsx with a Marker column. Review the manual marker sets and cluster labels before applying them to a new clustering. |
-
-## Execution order
-
-Run each module in its own fresh process, for example:
-
-```sh
-Rscript --vanilla run.R WORK r.00_rawdata.r
-Rscript --vanilla run.R WORK "r.01_DEGs(radiotherapy).r"
-Rscript --vanilla run.R WORK "r.01_DEGs(tumorVScontrol).r"
-Rscript --vanilla run.R WORK r.02_venn.r
-Rscript --vanilla run.R WORK r.03_ppiEnrich.r
-Rscript --vanilla run.R WORK r.04_riskScore1.r
-```
-
-| Manuscript output | Modules in R/ |
-|---|---|
-| Figure 1 | r.00 through r.03, including both r.01 comparisons |
-| Figures 2–3, S1, S2D–E | r.04 and r.11_Exp |
-| Figure 4 and Tables S2–S6 | r.05_GeneNetwork and both r.06 modules |
-| Figure 5 and Table S7 | r.07_xcell, r.08_mutation and r.10_drugSensitivity |
-| Figure 6 and Figures S3–S4 | r.12_SC_01_04 |
-| Figure 7 | r.12_SC_05_scMetabolism and r.12_SC_06_CellChat |
-| Figure 8 and Table S8 | r.12_SC_07_monocle and r.12_SC_08_scTenifoldKnk |
-
-Use the full filename including .r with run.R. Figure assembly and table typography are separate from the analysis. For S2A–C use the Python plots below. The three inputs under WORK/04_riskScore1 are 03.riskScore_Lasso_gene_coef.csv, 03.riskScore_train_data_riskScore.csv and 03.riskScore_test_riskScore.csv. The first contains Gene and Coefficient. The other two have sample IDs in column one, OS, OS.time in days, log2(FPKM+1) expression of the four genes, and riskScore.
-
-```sh
-python python/recompute_test_cutoff.py WORK/04_riskScore1 OUTPUT
-python python/update_supplementary_s2.py WORK/04_riskScore1 OUTPUT
-python tests/test_risk.py WORK/04_riskScore1
+Rscript --vanilla revision.R WORK OUT model
+Rscript --vanilla revision.R WORK OUT gsea
+Rscript --vanilla revision.R WORK OUT drug
+python python/read_annotation.py WORK/12_SC/03_annotation/scRNA_anno.qs OUT/cells.csv
+Rscript --vanilla revision.R WORK OUT tissue
+Rscript --vanilla revision.R WORK OUT statistics
+python python/update_supplementary_s2.py WORK/04_riskScore1 SUPP
+python python/build_revision.py WORK OUT PANELS MAIN SUPP
 Rscript --vanilla tests/check_analysis.R WORK
+python tests/test_risk.py WORK/04_riskScore1
+python tests/verify_revision.py WORK PANELS SUPP
 ```
 
-OUTPUT receives risk_summary.json and three PDF/PNG pairs. The R check also tests the row counts of downstream files when present.
+Only submit PDFs and XLSX files from SUPP. The S2 script also creates local previews and a JSON diagnostic. Keep OUT private. R 4.6.1 and Python 3.12 were used for revision. The model stage requires glmnet 4.1-8 (a different release changed the cross-validation result), survival 3.8-6 and limma 3.68.5. Other stages used DESeq2 1.52.0, fgsea 1.38.0, oncoPredict 1.3.1 and readxl. R_packages.txt covers additional historical dependencies. Keep version-specific libraries separate. Version reports are written by revision.R. The tissue stage reads seven sparse matrices sequentially and needs several GB of RAM.
 
-## Changes and outstanding checks
+## Inputs and interpretation
 
-- The historical validation script optimized a separate threshold. The revised R and Python code applies the training threshold unchanged. Do not reuse older risk-group labels.
-- The older workflow used a combined 283-sample risk table. This revision restricts risk-group GSEA, xCell, somatic mutation and drug analyses to training samples. Single-gene correlations use all eligible tumors and exclude the focal gene. Confirm the intended GSEA cohorts and compare the recalculated enrichments with Tables S2–S6. The archived risk GSEA export differs from S6.
-- Filtering the archived xCell scores to training samples yielded four significant cell types. The mutation input matched 49 high-risk and 108 low-risk training samples. The archived adjusted knockout list had 215 entries. These checks use intermediate outputs.
-- Filtering the older 283-sample drug prediction matrix to training cases yielded 60 significant drug labels among 173. Table S7 reports 61. Filtering after batch adjustment differs from fitting on training samples alone. Re-run r.10 with the original training inputs and verify drug identifier handling and Table S7 before interpreting this comparison. The historical script pools measurements sharing a label after suffix removal.
-- The cell-proportion tests now adjust P values across cell types. The source Seurat call uses min.cells = 3 (at least three cells). Check the corresponding wording in the manuscript. The knockout script uses the original lite namespace, which must be distinguished from the package version cited in the manuscript.
+- GEO GSE9750 and GSE56363. Prepared sample groups and expression matrices under 00_rawdata/GSE*/ are used to check nominal limma screening. Table S10 includes the eight selected gene comparisons, candidate Cox results and xCell tests. The response cohort contributed to discovery.
+- TCGA-CESC. Keep 00_rawdata/TCGA-CESC expression, counts and MAF, 02_venn/02.venn_interGenes.csv and the 04_riskScore1 training expression, coefficient and risk files. Preserve archived split and row order. The scripts refit glmnet with seed 1446, check the maximally selected training log-rank score, recompute scores and use the fixed threshold in both partitions. The independent AUC check uses marginal inverse censoring weights. The timeROC confidence intervals come from retained panels. No external validation is claimed.
+- Figure 4 and S2–S6 use the MSigDB file 06_GSEArisk/c2.cp.kegg_legacy.v2026.1.Hs.symbols.gmt, subject to its original terms. Single-gene ranks use 283 tumors excluding the index gene. Risk ranks use 170 training tumors. Unavailable fgsea estimates remain missing. Only selected pathways contribute to plots. The regulatory network is retained.
+- Figure 5 uses the training subset of 07_xcell/00.XCELL_score.csv (raw enrichment scores computed across 283 tumors). Mutation panels are retained and tested against the matched MAF using the 15 displayed genes per group. Missing mutation profiles are excluded.
+- Figure 5G and S7 use GDSC2 expression, response and cell-line metadata under 10_drugSensitivity/DataFiles/DataFiles as named in revision_drug.r. Only 13 cervical lines matched, below the historical minimum of 20. This exploratory replacement uses oncoPredict preprocessing and an explicit linear kernel ridge model with an intercept, without outcome transformation. The 177 complete IDs remain separate. Leave-one-out error tunes the penalty on a fixed preprocessed design. It is optimistic and gives no independent validation. BH covers all 177 comparisons. The earlier pooled drug labels and 61/173 counts are superseded.
+- E-MTAB-12305. Retain 12_SC/00_rawdata/N1 through N3 and T1 through T4 with gzipped features, barcodes and matrix files. The Python reader is specific to the saved annotated QS object and checks the archive layout. Alternatively export the two columns cell and cell_type from the annotated object's metadata using R (cell is the row name). Recovered fibroblast IDs are checked against 12_SC/07_monocle/00_sce_sc_v1.rds. The original 12_SC/04_kc cell screen and 12_SC/06_CellChat group exports support S9. Per-tissue summaries replace pooled significance tests in Figure 6E and S4. S9 records 34 available nominal comparisons. CDO1 has no archived test for neutrophils or B/plasma cells. Cell-level P values cannot support tissue-level inference.
+
+## Scope
+
+R/r.* files document earlier preparation and analyses. Run an individual historical module with Rscript --vanilla run.R WORK MODULE_FILENAME only on a disposable working copy. These scripts can write over inputs, contact databases, or require manual annotation and version-specific resources. The revision stages above take precedence. Historical per-cell plots are not final figures. Legacy GSEA and drug entry points are disabled. The workflow does not reconstruct the original annotated object, database predictions, pseudotime root, CellChat fits, or stochastic virtual knockout from raw reads. The retained Figures 1–3 and 7–8, parts of 4–6, S1, S2D, S3 and tables S1 and S8 are not regenerated by the revision commands. Accessions alone do not supply all prepared inputs or original panels. No patient-level data should be committed.

@@ -1,5 +1,5 @@
 # Rscript --vanilla tests/check_analysis.R [WORK_DIR]
-files <- c("run.R", list.files("R", pattern="[.]r$", full.names=TRUE))
+files <- c("run.R","revision.R", list.files("R", pattern="[.]r$", full.names=TRUE))
 for (path in files) invisible(parse(path, encoding="UTF-8"))
 cat("Parsed",length(files),"R files.\n")
 args <- commandArgs(trailingOnly=TRUE)
@@ -28,5 +28,3 @@ check <- function(path, n) {
  }
 }
 check("12_SC/08_scTenifoldKnk/01_genes0.05adj_UBA52.csv",215)
-check("10_drugSensitivity/01.drugSensitivity_DEdrug.csv",61)
-check("07_xcell/02.wilcox_sig.csv",4)
